@@ -198,7 +198,7 @@ function ArticlePage() {
             try {
               await navigator.clipboard.writeText(code);
               copied = true;
-            } catch (err) {
+            } catch {
               copied = false;
             }
           }
@@ -212,7 +212,7 @@ function ArticlePage() {
             try {
               document.execCommand('copy');
               copied = true;
-            } catch (err) {
+            } catch {
               copied = false;
             }
             document.body.removeChild(textarea);
@@ -252,29 +252,6 @@ function ArticlePage() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [lightboxSrc, rewardOpen]);
-
-  const loadMoreComments = async () => {
-    if (commentLoadingMore || comments.length >= commentTotal) {
-      return;
-    }
-    setCommentLoadingMore(true);
-    setCommentError('');
-    try {
-      const nextPage = commentPage + 1;
-      const data = await fetchComments(commentTarget, nextPage, COMMENT_PAGE_SIZE);
-      const nextComments = data.comment_list || [];
-      setComments((prev) => {
-        const seen = new Set(prev.map((item) => item.comment_id));
-        return [...prev, ...nextComments.filter((item) => !seen.has(item.comment_id))];
-      });
-      setCommentTotal(Number(data.total || 0));
-      setCommentPage(nextPage);
-    } catch (exp) {
-      setCommentError(exp.message || '评论加载失败');
-    } finally {
-      setCommentLoadingMore(false);
-    }
-  };
 
   useEffect(() => {
     const container = shareRef.current;

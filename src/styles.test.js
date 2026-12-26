@@ -5,30 +5,11 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 
 describe('styles', () => {
-  it('keeps summary images inside article cards', () => {
-    expect(css).toMatch(/\.article-summary\s+img\s*\{/);
-    expect(css).toMatch(/\.article-summary\s+img[\s\S]*max-width:\s*100%/);
-    expect(css).toMatch(/\.article-summary\s+img[\s\S]*height:\s*auto/);
-  });
-
-  it('keeps read-more vertically centered in article footer', () => {
-    expect(css).toMatch(/\.article-foot\s*\{[\s\S]*align-items:\s*center/);
-    expect(css).toMatch(/\.article-foot\s+\.read-more\s*\{[\s\S]*align-self:\s*center/);
-  });
-
-  it('adds enough space between top divider and title', () => {
-    expect(css).toMatch(/\.article-card\s+h2\s*\{[\s\S]*margin:\s*20px\s+0\s+10px/);
-  });
-
-  it('uses relaxed spacing for summary blocks', () => {
-    expect(css).toMatch(/\.article-summary\s*\{[\s\S]*line-height:\s*1\.9/);
-    expect(css).toMatch(/\.article-summary\s+p,[\s\S]*margin:\s*0\s+0\s+12px/);
-  });
-
-  it('avoids double border on highlighted code blocks', () => {
-    expect(css).toMatch(/\.article-summary\s+\.codehilite\s+pre\s*\{/);
-    expect(css).toMatch(/\.article-summary\s+\.codehilite\s+pre[\s\S]*border:\s*none/);
-    expect(css).toMatch(/\.article-summary\s+\.codehilite\s+pre[\s\S]*background:\s*transparent/);
+  it('uses the warm paper palette in light and dark themes', () => {
+    expect(css).toMatch(/--paper:\s*#FAF8F4/);
+    expect(css).toMatch(/--ink:\s*#1F2933/);
+    expect(css).toMatch(/html\[data-theme='dark'\][\s\S]*--paper:\s*#1E1E1E/);
+    expect(css).toMatch(/html\[data-theme='dark'\][\s\S]*--code-bg:\s*#25282C/);
   });
 
   it('does not import remote web fonts', () => {

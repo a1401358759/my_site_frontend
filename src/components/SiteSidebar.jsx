@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 function SiteSidebar({ feed }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
-
-  useEffect(() => {
-    setKeyword(searchParams.get('keyword') || '');
-  }, [searchParams]);
+  const urlKeyword = searchParams.get('keyword') || '';
+  const [keywordDraft, setKeywordDraft] = useState(null);
+  const keyword = keywordDraft ?? urlKeyword;
 
   const hotArticles = (feed?.popular_articles || []).slice(0, 5);
   const topCategories = useMemo(
@@ -24,6 +22,7 @@ function SiteSidebar({ feed }) {
   const onSearch = (event) => {
     event.preventDefault();
     const value = keyword.trim();
+    setKeywordDraft(null);
     navigate(value ? `/?keyword=${encodeURIComponent(value)}` : '/');
   };
 
@@ -36,7 +35,7 @@ function SiteSidebar({ feed }) {
             type="search"
             name="keyword"
             value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
+            onChange={(event) => setKeywordDraft(event.target.value)}
             placeholder="搜索标题 / 分类 / 标签"
             aria-label="搜索文章"
           />

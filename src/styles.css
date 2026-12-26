@@ -700,8 +700,7 @@ textarea:focus-visible {
 }
 
 .category-list,
-.simple-list,
-.meta-list {
+.simple-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -709,9 +708,7 @@ textarea:focus-visible {
   gap: 8px;
 }
 
-.category-list button,
-.category-list a,
-.meta-list button {
+.category-list a {
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -726,20 +723,16 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
-.category-list button:hover,
-.category-list a:hover,
-.meta-list button:hover {
+.category-list a:hover {
   color: var(--link);
 }
 
-.category-list button.active,
 .category-list a.active {
   color: var(--link);
   font-weight: 600;
 }
 
-.side-box .category-list li:last-child a,
-.side-box .category-list li:last-child button {
+.side-box .category-list li:last-child a {
   border-bottom: none;
 }
 
@@ -770,24 +763,6 @@ textarea:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.chip-row button,
-.chip-row span {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--chip-bg);
-  color: var(--link);
-  font-size: 12px;
-}
-
-.chip-row button {
-  cursor: pointer;
-}
-
-.chip-row button:hover {
-  border-color: var(--accent);
 }
 
 .panel {
@@ -955,8 +930,7 @@ html[data-theme='dark'] .article-body img {
   font-size: 0.92em;
 }
 
-.article-body pre,
-.article-summary pre {
+.article-body pre {
   overflow-x: auto;
   margin: 18px 0;
   padding: 14px 16px;
@@ -970,9 +944,7 @@ html[data-theme='dark'] .article-body img {
 }
 
 .article-body pre code,
-.article-summary pre code,
-.article-body pre code.hljs,
-.article-summary pre code.hljs {
+.article-body pre code.hljs {
   display: block;
   padding: 0;
   border-radius: 0;
@@ -1930,75 +1902,6 @@ html[data-theme='dark'] .links-rule .yes {
   color: var(--muted);
   font-size: 13px;
 }
-
-/* ---------- Legacy article card / summary rules ---------- */
-
-.article-card {
-  padding: 22px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.article-card h2 {
-  margin: 20px 0 10px;
-  font-family: var(--title-font);
-  font-size: 20px;
-  line-height: 1.45;
-}
-
-.article-summary {
-  color: var(--ink-soft);
-  line-height: 1.9;
-  min-width: 0;
-}
-
-.article-summary p,
-.article-summary h1,
-.article-summary h2,
-.article-summary h3,
-.article-summary h4,
-.article-summary h5,
-.article-summary h6,
-.article-summary ul,
-.article-summary ol,
-.article-summary pre,
-.article-summary blockquote {
-  margin: 0 0 12px;
-}
-
-.article-summary img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 14px 0;
-  border-radius: 8px;
-  object-fit: contain;
-}
-
-.article-summary .codehilite pre {
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  overflow: visible;
-}
-
-.article-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.article-foot .read-more {
-  align-self: center;
-  justify-self: end;
-  color: var(--link);
-  font-size: 13px;
-}
-
 
 .comment-body img.wp-smiley {
   display: inline-block;

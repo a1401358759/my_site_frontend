@@ -12,7 +12,7 @@ function getStoredMode() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     return MODES.includes(saved) ? saved : 'system';
-  } catch (err) {
+  } catch {
     return 'system';
   }
 }
@@ -79,7 +79,7 @@ function ThemeToggle() {
     const next = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
     try {
       localStorage.setItem(STORAGE_KEY, next);
-    } catch (err) {
+    } catch {
       // ignore storage failure
     }
     setMode(next);

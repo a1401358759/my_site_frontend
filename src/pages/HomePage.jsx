@@ -88,22 +88,10 @@ function getTerminalLines(article) {
 function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => queryFromSearchParams(searchParams));
-  const [draft, setDraft] = useState(() => queryFromSearchParams(searchParams));
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    setDraft((prev) => ({
-      ...prev,
-      keyword: query.keyword,
-      tag: query.tag,
-      classification: query.classification,
-      year: query.year,
-      month: query.month,
-    }));
-  }, [query.keyword, query.tag, query.classification, query.year, query.month]);
 
   const queryKey = Object.keys(INITIAL_QUERY).map((key) => String(query[key] ?? '')).join('|');
   const searchKey = searchParams.toString();
@@ -155,19 +143,6 @@ function HomePage() {
   const featured =
     !hasActiveFilter && pageNum === 1 ? (feed?.articles || [])[0] : null;
   const terminalLines = getTerminalLines(featured);
-  const onKeywordChange = (event) => {
-    setDraft((prev) => ({ ...prev, keyword: event.target.value }));
-  };
-
-  const onSearch = (event) => {
-    event.preventDefault();
-    setQuery((prev) => ({
-      ...prev,
-      keyword: draft.keyword,
-      page_num: 1,
-    }));
-  };
-
   const onPageChange = (pageNumValue) => {
     if (pageNumValue === pageNum) return;
     setQuery((prev) => ({ ...prev, page_num: pageNumValue }));
@@ -178,7 +153,6 @@ function HomePage() {
   };
 
   const onClearFilters = () => {
-    setDraft({ ...INITIAL_QUERY });
     setQuery({ ...INITIAL_QUERY });
   };
 

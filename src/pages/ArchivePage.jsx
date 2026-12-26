@@ -6,19 +6,6 @@ import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 
-function getRankClass(index) {
-  if (index === 0) {
-    return 'first-rank';
-  }
-  if (index === 1) {
-    return 'second-rank';
-  }
-  if (index === 2) {
-    return 'third-rank';
-  }
-  return 'other-rank';
-}
-
 function ArchivePage() {
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
