@@ -821,6 +821,28 @@ textarea:focus-visible {
   position: sticky;
   top: 84px;
   align-self: start;
+  gap: 24px;
+}
+
+.detail-layout > .sidebar .panel {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.detail-layout > .sidebar .panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-layout > .sidebar .panel h3::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .detail-card {
@@ -1051,14 +1073,15 @@ html[data-theme='dark'] .article-body img {
 .toc-list {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 10px;
-  border-left: 1px solid var(--line);
+  padding: 0;
+  border-left: none;
   display: grid;
   gap: 6px;
 }
 
 .toc-list li a {
   display: block;
+  padding-left: 11px;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
@@ -1072,15 +1095,15 @@ html[data-theme='dark'] .article-body img {
 }
 
 .toc-list li.level-2 a {
-  padding-left: 6px;
+  padding-left: 19px;
 }
 
 .toc-list li.level-3 a {
-  padding-left: 12px;
+  padding-left: 27px;
 }
 
 .toc-list li.level-4 a {
-  padding-left: 18px;
+  padding-left: 35px;
 }
 
 .comment-panel h2 {

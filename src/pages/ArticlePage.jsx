@@ -36,9 +36,11 @@ function buildContentWithToc(rawHtml) {
   }
 
   const headings = Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+  const minLevel = headings.reduce((min, heading) => Math.min(min, Number(heading.tagName.slice(1))), 6);
   const idSet = new Set();
   const tocItems = headings.map((heading, index) => {
-    const level = Number(heading.tagName.slice(1));
+    const rawLevel = Number(heading.tagName.slice(1));
+    const level = rawLevel - minLevel + 1;
     const text = (heading.textContent || '').trim() || `标题 ${index + 1}`;
     let baseId = (heading.getAttribute('id') || '').trim() || slugifyHeading(text, index);
     let nextId = baseId;
