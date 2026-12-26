@@ -21,6 +21,8 @@ marked.use(
 
 function toPlainText(html) {
   return (html || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
@@ -48,24 +50,61 @@ function truncateText(text, limit) {
   return `${normalized.slice(0, limit)}...`;
 }
 
-export function renderContentHtml(content, editor) {
-  const source = content || '';
-  if (Number(editor) === 2) {
-    return marked.parse(source);
-  }
+const SAFE_STYLE_PROPS = new Set([
+  'background-color', 'border', 'border-radius', 'box-sizing', 'color',
+  'font-family', 'font-size', 'font-stretch', 'font-style', 'font-variant',
+  'font-variant-caps', 'font-variant-ligatures', 'font-variant-numeric',
+  'font-weight', 'height', 'line-height', 'margin', 'margin-bottom',
+  'margin-top', 'max-width', 'padding', 'text-align', 'text-decoration-line',
+  'text-rendering', 'vertical-align', 'white-space', 'width',
+]);
+const UNSAFE_STYLE_VALUE = /url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|-moz-binding|[<>]/i;
+const DROP_TAGS = new Set(['script', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'form']);
+
+function cleanStyle(value) {
+  return (value || '')
+    .split(';')
+    .map((part) => {
+      const index = part.indexOf(':');
+      if (index < 0) {
+        return '';
+      }
+      const name = part.slice(0, index).trim().toLowerCase();
+      const raw = part.slice(index + 1).trim();
+      if (!SAFE_STYLE_PROPS.has(name) || !raw || UNSAFE_STYLE_VALUE.test(raw)) {
+        return '';
+      }
+      return `${name}:${raw}`;
+    })
+    .filter(Boolean)
+    .join(';');
+}
+
+export function sanitizeHtml(html) {
+  let source = html || '';
+  source = source.replace(
+    /<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+    '',
+  );
+  source = source.replace(/<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*\/?\s*>/gi, '');
+  source = source.replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  source = source.replace(/\s+(href|src)\s*=\s*(['"])\s*javascript:[\s\S]*?\2/gi, '');
+  source = source.replace(/\s+style\s*=\s*(['"])(.*?)\1/gi, (_, quote, value) => {
+    const cleaned = cleanStyle(value);
+    return cleaned ? ` style=${quote}${cleaned}${quote}` : '';
+  });
   return source;
 }
 
-export function renderSummaryHtml(content, editor, limit = 320) {
+export function renderContentHtml(content, editor) {
+  const source = content || '';
   if (Number(editor) === 2) {
-    let source = truncateText(content || '', limit);
-    const fenceCount = (source.match(/```/g) || []).length;
-    if (fenceCount % 2 === 1) {
-      source += '\n```';
-    }
-    return marked.parse(source || '暂无摘要');
+    return sanitizeHtml(marked.parse(source));
   }
+  return sanitizeHtml(source);
+}
 
+export function renderSummaryHtml(content, editor, limit = 320) {
   const plainText = truncateText(toPlainText(content), limit);
   return `<p>${escapeHtml(plainText || '暂无摘要')}</p>`;
 }

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { fetchHomeFeed } from '../api/blog';
-import CalendarWidget from '../components/CalendarWidget';
 import SiteFooter from '../components/SiteFooter';
-import SidebarSection from '../components/SidebarSection';
 import SiteHeader from '../components/SiteHeader';
+import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 import { renderSummaryHtml } from '../utils/markdown';
 
@@ -18,6 +17,33 @@ const INITIAL_QUERY = {
   month: '',
 };
 
+function queryFromSearchParams(searchParams) {
+  return {
+    ...INITIAL_QUERY,
+    page_num: Number(searchParams.get('page')) || 1,
+    keyword: searchParams.get('keyword') || '',
+    tag: searchParams.get('tag') || '',
+    classification: searchParams.get('classification') || '',
+    year: searchParams.get('year') || '',
+    month: searchParams.get('month') || '',
+  };
+}
+
+function queryToSearchParams(query) {
+  const params = {};
+  if (Number(query.page_num) > 1) params.page = String(query.page_num);
+  if (query.keyword) params.keyword = query.keyword;
+  if (query.tag) params.tag = query.tag;
+  if (query.classification) params.classification = query.classification;
+  if (query.year) params.year = String(query.year);
+  if (query.month) params.month = String(query.month);
+  return params;
+}
+
+function isSameQuery(left, right) {
+  return Object.keys(INITIAL_QUERY).every((key) => String(left[key] ?? '') === String(right[key] ?? ''));
+}
+
 function buildPageList(currentPage, totalPages) {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
@@ -28,38 +54,45 @@ function buildPageList(currentPage, totalPages) {
   for (let page = start; page <= end; page += 1) {
     pages.push(page);
   }
-  if (pages[0] !== 1) {
-    pages.unshift(1);
-  }
-  if (pages[pages.length - 1] !== totalPages) {
-    pages.push(totalPages);
-  }
+  if (pages[0] !== 1) pages.unshift(1);
+  if (pages[pages.length - 1] !== totalPages) pages.push(totalPages);
   return pages;
 }
 
-function getRankClass(index) {
-  if (index === 0) {
-    return 'first-rank';
+function getTerminalLines(article) {
+  if (!article) {
+    return [];
   }
-  if (index === 1) {
-    return 'second-rank';
+  const text = `${article.title || ''} ${article.classification || ''}`.toLowerCase();
+  if (text.includes('uv')) {
+    return ['uv init demo', 'uv add requests', 'uv pip install ruff'];
   }
-  if (index === 2) {
-    return 'third-rank';
+  if (text.includes('arch') || text.includes('linux')) {
+    return ['sudo pacman -Syu', 'sudo pacman -Scc', 'yay -Scc'];
   }
-  return 'other-rank';
+  if (text.includes('django')) {
+    return ['python manage.py migrate', 'python manage.py runserver'];
+  }
+  if (text.includes('redis')) {
+    return ['redis-cli ping', 'redis-cli info memory'];
+  }
+  if (text.includes('go')) {
+    return ['go mod init demo', 'go run .'];
+  }
+  if (text.includes('python')) {
+    return ['python3 -m venv .venv', 'source .venv/bin/activate', 'pip install -r requirements.txt'];
+  }
+  return [];
 }
 
 function HomePage() {
-  const [query, setQuery] = useState(INITIAL_QUERY);
-  const [draft, setDraft] = useState(INITIAL_QUERY);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => queryFromSearchParams(searchParams));
+  const [draft, setDraft] = useState(() => queryFromSearchParams(searchParams));
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeBanner, setActiveBanner] = useState(0);
-
-  const bannerList = feed?.banner_list || [];
 
   useEffect(() => {
     setDraft((prev) => ({
@@ -67,8 +100,25 @@ function HomePage() {
       keyword: query.keyword,
       tag: query.tag,
       classification: query.classification,
+      year: query.year,
+      month: query.month,
     }));
-  }, [query.keyword, query.tag, query.classification]);
+  }, [query.keyword, query.tag, query.classification, query.year, query.month]);
+
+  const queryKey = Object.keys(INITIAL_QUERY).map((key) => String(query[key] ?? '')).join('|');
+  const searchKey = searchParams.toString();
+
+  useEffect(() => {
+    const nextParams = queryToSearchParams(query);
+    if (searchParams.toString() !== new URLSearchParams(nextParams).toString()) {
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [queryKey]);
+
+  useEffect(() => {
+    const fromUrl = queryFromSearchParams(searchParams);
+    setQuery((prev) => (isSameQuery(prev, fromUrl) ? prev : fromUrl));
+  }, [searchKey]);
 
   useEffect(() => {
     let active = true;
@@ -80,54 +130,33 @@ function HomePage() {
         if (active) {
           setFeed(data);
           const nextStats = updateCachedSiteStats(data?.site_stats);
-          if (nextStats) {
-            setHeaderStats(nextStats);
-          }
+          if (nextStats) setHeaderStats(nextStats);
         }
       } catch (exp) {
-        if (active) {
-          setError(exp.message || '加载失败');
-        }
+        if (active) setError(exp.message || '加载失败');
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
     loadFeed();
     return () => {
       active = false;
     };
-  }, [query]);
-
-  useEffect(() => {
-    setActiveBanner(0);
-  }, [bannerList.length]);
-
-  useEffect(() => {
-    if (bannerList.length <= 1) {
-      return undefined;
-    }
-    const timer = window.setInterval(() => {
-      setActiveBanner((prev) => (prev + 1) % bannerList.length);
-    }, 4800);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [bannerList.length]);
+  }, [queryKey]);
 
   const totalPages = Number(feed?.total_pages || 0);
   const pageNum = Number(query.page_num || 1);
   const pageList = useMemo(() => buildPageList(pageNum, totalPages), [pageNum, totalPages]);
   const activeArchiveLabel =
     query.year && query.month ? `${query.year}-${String(query.month).padStart(2, '0')}` : '';
-
-  const onInputChange = (event) => {
-    const { name, value } = event.target;
-    setDraft((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  const hasActiveFilter = Boolean(
+    query.keyword || query.classification || query.tag || query.year || query.month
+  );
+  const featured =
+    !hasActiveFilter && pageNum === 1 ? (feed?.articles || [])[0] : null;
+  const terminalLines = getTerminalLines(featured);
+  const onKeywordChange = (event) => {
+    setDraft((prev) => ({ ...prev, keyword: event.target.value }));
   };
 
   const onSearch = (event) => {
@@ -135,45 +164,22 @@ function HomePage() {
     setQuery((prev) => ({
       ...prev,
       keyword: draft.keyword,
-      tag: draft.tag,
-      classification: draft.classification,
       page_num: 1,
     }));
   };
 
   const onPageChange = (pageNumValue) => {
-    if (pageNumValue === pageNum) {
-      return;
-    }
-    setQuery((prev) => ({
-      ...prev,
-      page_num: pageNumValue,
-    }));
+    if (pageNumValue === pageNum) return;
+    setQuery((prev) => ({ ...prev, page_num: pageNumValue }));
   };
 
   const onQuickFilter = (field, value) => {
-    setQuery((prev) => ({
-      ...prev,
-      [field]: value,
-      page_num: 1,
-    }));
+    setQuery((prev) => ({ ...prev, [field]: value, page_num: 1 }));
   };
 
-  const onArchiveFilter = (year, month) => {
-    setQuery((prev) => ({
-      ...prev,
-      year,
-      month,
-      page_num: 1,
-    }));
-  };
-
-  const goBanner = (targetIndex) => {
-    if (bannerList.length <= 1) {
-      return;
-    }
-    const safeIndex = (targetIndex + bannerList.length) % bannerList.length;
-    setActiveBanner(safeIndex);
+  const onClearFilters = () => {
+    setDraft({ ...INITIAL_QUERY });
+    setQuery({ ...INITIAL_QUERY });
   };
 
   return (
@@ -183,136 +189,92 @@ function HomePage() {
         readCount={headerStats?.readCount}
       />
 
-      <section className="hero-carousel" aria-label="首页轮播图">
-        {bannerList.length > 0 ? (
-          bannerList.map((item, index) => {
-            const isActive = index === activeBanner;
-            const cardStyle = item.path ? { backgroundImage: `url(${item.path})` } : undefined;
-            const body = <div className="hero-mask" />;
-
-            return (
-              <article key={item.id || `${item.path}-${index}`} className={`hero-slide ${isActive ? 'is-active' : ''}`} style={cardStyle}>
-                {item.link ? (
-                  <a href={item.link} target="_blank" rel="noreferrer" className="hero-slide-link">
-                    {body}
-                  </a>
-                ) : (
-                  <div className="hero-slide-link">{body}</div>
-                )}
-              </article>
-            );
-          })
-        ) : (
-          <article className="hero-slide is-active">
-            <div className="hero-mask" />
-          </article>
-        )}
-
-        {bannerList.length > 1 && (
-          <div className="hero-controls">
-            <button
-              type="button"
-              className="hero-nav-btn"
-              aria-label="上一张"
-              onClick={() => goBanner(activeBanner - 1)}
-            >
-              ‹
-            </button>
-            <div className="hero-dots" role="tablist" aria-label="轮播分页">
-              {bannerList.map((item, index) => (
-                <button
-                  key={item.id || `dot-${index}`}
-                  type="button"
-                  className={index === activeBanner ? 'active' : ''}
-                  aria-label={`切换到第 ${index + 1} 张`}
-                  onClick={() => goBanner(index)}
-                />
-              ))}
+      {featured && (
+        <section className="hero" aria-label="最新文章">
+          <div className="hero-inner">
+            <div className="hero-content">
+              <p className="hero-kicker">最新文章 · {featured.classification}</p>
+              <h1 className="hero-title">
+                <Link to={`/articles/${featured.blog_id}`}>{featured.title}</Link>
+              </h1>
+              <p className="hero-desc">{featured.summary || '暂无摘要'}</p>
+              <div className="hero-meta">
+                <span>{featured.publish_time}</span>
+                <span>{featured.count} 阅读</span>
+                <span>约 {featured.read_minutes || 1} 分钟</span>
+              </div>
+              <Link className="btn-primary" to={`/articles/${featured.blog_id}`}>
+                开始阅读 →
+              </Link>
             </div>
-            <button
-              type="button"
-              className="hero-nav-btn"
-              aria-label="下一张"
-              onClick={() => goBanner(activeBanner + 1)}
-            >
-              ›
-            </button>
+            {terminalLines.length > 0 && (
+              <div className="term-card" aria-hidden="true">
+                <div className="term-dots">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                {terminalLines.map((line) => (
+                  <div key={line} className="term-line">
+                    <span>$</span> {line}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      <main className="layout">
+      <main className="home-grid">
         <section className="content-area">
-          <form className="filter-form" onSubmit={onSearch}>
-            <input
-              name="keyword"
-              value={draft.keyword}
-              onChange={onInputChange}
-              placeholder="搜索标题 / 分类 / 标签"
-            />
-            <select name="classification" value={draft.classification} onChange={onInputChange}>
-              <option value="">全部分类</option>
-              {(feed?.classification_list || []).map((item) => (
-                <option key={item.id} value={item.name}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            <select name="tag" value={draft.tag} onChange={onInputChange}>
-              <option value="">全部标签</option>
-              {(feed?.tag_list || []).map((item) => (
-                <option key={item.id} value={item.name}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="filter-submit">
-              筛选
-            </button>
-          </form>
+          {hasActiveFilter && (
+            <div className="active-filters">
+              <span>当前筛选：</span>
+              {query.keyword && <em>关键词「{query.keyword}」</em>}
+              {query.classification && <em>分类「{query.classification}」</em>}
+              {query.tag && <em>标签「{query.tag}」</em>}
+              {activeArchiveLabel && <em>归档「{activeArchiveLabel}」</em>}
+              <button type="button" onClick={onClearFilters}>
+                清除筛选
+              </button>
+            </div>
+          )}
+
+          <div className="section-head">
+            <h2>全部文章</h2>
+            <p>共 {feed?.total || 0} 篇</p>
+          </div>
 
           {loading && <p className="state-tip">正在加载文章...</p>}
           {error && !loading && <p className="state-tip state-tip--error">{error}</p>}
 
           {!loading && !error && (
             <>
-              <div className="section-head">
-                <h2>Latest Signals</h2>
-                <p>{feed?.total || 0} 条内容</p>
-              </div>
-
-              <div className="article-list">
-                {(feed?.articles || []).map((item, index) => (
-                  <article key={item.blog_id} className="article-card" style={{ '--stagger': index }}>
-                    <div className="article-head">
-                      <p>
-                        {item.publish_time} · {item.author}
-                      </p>
-                      <span>{item.count} 阅读</span>
+              <div className="post-list">
+                {(feed?.articles || []).map((item) => (
+                  <article key={item.blog_id} className="post-row">
+                    <div className="post-row__top">
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={() => onQuickFilter('classification', item.classification)}
+                      >
+                        {item.classification}
+                      </button>
                     </div>
                     <h2>
                       <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
                     </h2>
                     <div
-                      className="article-summary"
+                      className="post-row__summary"
                       dangerouslySetInnerHTML={{
-                        __html: renderSummaryHtml(item.content || item.summary || '暂无摘要', item.editor),
+                        __html: renderSummaryHtml(item.summary || '暂无摘要', item.editor),
                       }}
                     />
-                    <div className="article-foot">
-                      <div className="chip-row chip-row--dense chip-row--foot">
-                        <button type="button" onClick={() => onQuickFilter('classification', item.classification)}>
-                          {item.classification}
-                        </button>
-                        {item.tags.map((tagName) => (
-                          <button key={tagName} type="button" onClick={() => onQuickFilter('tag', tagName)}>
-                            {tagName}
-                          </button>
-                        ))}
-                      </div>
-                      <Link className="read-more" to={`/articles/${item.blog_id}`}>
-                        READ FULL ARTICLE →
-                      </Link>
+                    <div className="post-meta">
+                      <span>{item.publish_time}</span>
+                      <span>{item.count} 阅读</span>
+                      <span>约 {item.read_minutes || 1} 分钟</span>
                     </div>
                   </article>
                 ))}
@@ -320,13 +282,13 @@ function HomePage() {
               </div>
 
               {totalPages > 1 && (
-                <div className="pagination">
+                <nav className="pagination" aria-label="分页">
                   <button
                     type="button"
                     disabled={pageNum <= 1}
                     onClick={() => onPageChange(Math.max(1, pageNum - 1))}
                   >
-                    上一页
+                    « 上一页
                   </button>
                   {pageList.map((page) => (
                     <button
@@ -343,92 +305,15 @@ function HomePage() {
                     disabled={pageNum >= totalPages}
                     onClick={() => onPageChange(Math.min(totalPages, pageNum + 1))}
                   >
-                    下一页
+                    下一页 »
                   </button>
-                </div>
+                </nav>
               )}
             </>
           )}
         </section>
 
-        <aside className="sidebar">
-          <div className="sidebar-calendar">
-            <CalendarWidget />
-          </div>
-
-          <SidebarSection title="热门文章">
-            <ul className="hot-list">
-              {(feed?.popular_articles || []).map((item, index) => (
-                <li key={item.blog_id}>
-                  <Link to={`/articles/${item.blog_id}`}>
-                    <span className={`rank-badge ${getRankClass(index)}`}>{index + 1}</span>
-                    <span className="hot-list__title">{item.title}</span>
-                    <span className="hot-list__count">({item.count})</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-
-          <SidebarSection title="分类">
-            <ul className="meta-list">
-              {(feed?.classification_list || []).map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onQuickFilter('classification', item.name)}>
-                    <span>{item.name}</span>
-                    <span>{item.article_count}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-
-          <SidebarSection title="标签">
-            <div className="chip-row chip-row--dense">
-              {(feed?.tag_list || []).map((item) => (
-                <button key={item.id} type="button" onClick={() => onQuickFilter('tag', item.name)}>
-                  {item.name}({item.article_count})
-                </button>
-              ))}
-            </div>
-          </SidebarSection>
-
-          <SidebarSection title="归档">
-            <ul className="meta-list">
-              {(feed?.archive_list || []).map((item) => (
-                <li key={item.label}>
-                  <button
-                    type="button"
-                    className={activeArchiveLabel === item.label ? 'active' : ''}
-                    onClick={() => onArchiveFilter(item.year, item.month)}
-                  >
-                    <span>{item.label}</span>
-                    <span>{item.article_count}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {activeArchiveLabel && (
-              <div className="panel-action">
-                <button type="button" onClick={() => onArchiveFilter('', '')}>
-                  清除归档筛选（{activeArchiveLabel}）
-                </button>
-              </div>
-            )}
-          </SidebarSection>
-
-          <SidebarSection title="友情链接">
-            <ul className="simple-list">
-              {(feed?.link_list || []).map((item) => (
-                <li key={item.id}>
-                  <a href={item.link} target="_blank" rel="noreferrer">
-                    {item.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-        </aside>
+        <SiteSidebar feed={feed} />
       </main>
 
       <SiteFooter />

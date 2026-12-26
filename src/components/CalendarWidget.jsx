@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import SelectMenu from './SelectMenu';
 
 const WEEK_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -75,14 +76,12 @@ function CalendarWidget() {
     setViewDate((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1));
   };
 
-  const onYearChange = (event) => {
-    const nextYear = Number(event.target.value);
-    setViewDate((current) => new Date(nextYear, current.getMonth(), 1));
+  const onYearChange = (nextYear) => {
+    setViewDate((current) => new Date(Number(nextYear), current.getMonth(), 1));
   };
 
-  const onMonthChange = (event) => {
-    const nextMonth = Number(event.target.value);
-    setViewDate((current) => new Date(current.getFullYear(), nextMonth, 1));
+  const onMonthChange = (nextMonth) => {
+    setViewDate((current) => new Date(current.getFullYear(), Number(nextMonth), 1));
   };
 
   return (
@@ -92,24 +91,18 @@ function CalendarWidget() {
           <span>‹</span>
         </button>
         <div className="mini-calendar__picker">
-          <label>
-            <select value={viewDate.getFullYear()} onChange={onYearChange} aria-label="选择年份">
-              {yearOptions.map((year) => (
-                <option key={year} value={year}>
-                  {year}年
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <select value={viewDate.getMonth()} onChange={onMonthChange} aria-label="选择月份">
-              {monthOptions.map((month) => (
-                <option key={month} value={month}>
-                  {month + 1}月
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectMenu
+            ariaLabel="选择年份"
+            value={viewDate.getFullYear()}
+            options={yearOptions.map((year) => ({ value: year, label: `${year}年` }))}
+            onChange={onYearChange}
+          />
+          <SelectMenu
+            ariaLabel="选择月份"
+            value={viewDate.getMonth()}
+            options={monthOptions.map((month) => ({ value: month, label: `${month + 1}月` }))}
+            onChange={onMonthChange}
+          />
         </div>
         <button type="button" onClick={goNextMonth} aria-label="下个月">
           <span>›</span>

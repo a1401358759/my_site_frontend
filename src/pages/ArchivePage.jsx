@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchArchiveTimeline, fetchHomeFeed } from '../api/blog';
-import SidebarSection from '../components/SidebarSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
+import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 
 function getRankClass(index) {
@@ -66,6 +66,19 @@ function ArchivePage() {
     [archiveData],
   );
 
+  const archiveYears = useMemo(() => {
+    const years = [];
+    archiveData.forEach((group) => {
+      let current = years[years.length - 1];
+      if (!current || current.year !== group.year) {
+        current = { year: group.year, groups: [] };
+        years.push(current);
+      }
+      current.groups.push(group);
+    });
+    return years;
+  }, [archiveData]);
+
   return (
     <div className="page-shell">
       <SiteHeader
@@ -87,54 +100,73 @@ function ArchivePage() {
             {!loading && !error && archiveData.length === 0 && <p className="state-tip">暂无归档数据。</p>}
 
             {!loading && !error && archiveData.length > 0 && (
-              <div className="archive-groups">
-                {archiveData.map((group) => (
-                  <section key={group.label} id={group.label} className="archive-month-block">
-                    <h3>
-                      {group.year}年{group.month}月 <small>({group.article_count})</small>
-                    </h3>
-                    <ul className="archive-entry-list">
-                      {(group.articles || []).map((item) => (
-                        <li key={item.blog_id}>
-                          <span className="archive-entry-date">{item.publish_day}</span>
-                          <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
-                        </li>
+              <>
+                <nav className="archive-jump" aria-label="按年份跳转">
+                  {archiveYears.map((yearGroup) => (
+                    <a key={yearGroup.year} href={`#year-${yearGroup.year}`}>
+                      {yearGroup.year}年
+                    </a>
+                  ))}
+                </nav>
+                <div className="archive-groups">
+                  {archiveYears.map((yearGroup) => (
+                    <section key={yearGroup.year} id={`year-${yearGroup.year}`} className="archive-year-block">
+                      <h2>
+                        {yearGroup.year}
+                        <small>年</small>
+                      </h2>
+                      {yearGroup.groups.map((group) => (
+                        <section key={group.label} id={group.label} className="archive-month-block">
+                          <h3>
+                            {group.year}年{group.month}月 <small>({group.article_count})</small>
+                          </h3>
+                          <ul className="archive-entry-list">
+                            {(group.articles || []).map((item) => (
+                              <li key={item.blog_id}>
+                                <span className="archive-entry-date">{item.publish_day}</span>
+                                <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
                       ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
+                    </section>
+                  ))}
+                </div>
+              </>
             )}
+          </section>
+
+          <section className="panel archive-taxonomy">
+            <div className="section-head">
+              <h2>全部分类</h2>
+              <p>{(feed?.classification_list || []).length} 个分类</p>
+            </div>
+            <div className="chip-row">
+              {(feed?.classification_list || []).map((item) => (
+                <Link key={item.id} className="chip" to={`/?classification=${encodeURIComponent(item.name)}`}>
+                  {item.name}（{item.article_count}）
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="panel archive-taxonomy">
+            <div className="section-head">
+              <h2>全部标签</h2>
+              <p>{(feed?.tag_list || []).length} 个标签</p>
+            </div>
+            <div className="chip-row">
+              {(feed?.tag_list || []).map((item) => (
+                <Link key={item.id} className="chip" to={`/?tag=${encodeURIComponent(item.name)}`}>
+                  {item.name}（{item.article_count}）
+                </Link>
+              ))}
+            </div>
           </section>
         </section>
 
-        <aside className="sidebar">
-          <SidebarSection title="热门文章">
-            <ul className="hot-list">
-              {(feed?.popular_articles || []).map((item, index) => (
-                <li key={item.blog_id}>
-                  <Link to={`/articles/${item.blog_id}`}>
-                    <span className={`rank-badge ${getRankClass(index)}`}>{index + 1}</span>
-                    <span className="hot-list__title">{item.title}</span>
-                    <span className="hot-list__count">({item.count})</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-
-          <SidebarSection title="友情链接">
-            <ul className="simple-list">
-              {(feed?.link_list || []).map((item) => (
-                <li key={item.id}>
-                  <a href={item.link} target="_blank" rel="noreferrer">
-                    {item.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-        </aside>
+        <SiteSidebar feed={feed} />
       </main>
 
       <SiteFooter />

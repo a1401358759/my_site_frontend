@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { createComment, fetchArticleDetail, fetchComments } from '../api/blog';
+import { fetchArticleDetail } from '../api/blog';
+import CommentsSection from '../components/CommentsSection';
 import SidebarSection from '../components/SidebarSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import { renderContentHtml } from '../utils/markdown';
+
 
 function slugifyHeading(text, index) {
   const normalized = (text || '')
@@ -66,17 +68,13 @@ function ArticlePage() {
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [comments, setComments] = useState([]);
-  const [commentLoading, setCommentLoading] = useState(true);
-  const [commentError, setCommentError] = useState('');
-  const [commentTotal, setCommentTotal] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    nickname: '',
-    email: '',
-    website: '',
-    content: '',
-  });
+  const [readProgress, setReadProgress] = useState(0);
+  const [showBackTop, setShowBackTop] = useState(false);
+  const [activeTocId, setActiveTocId] = useState('');
+  const [lightboxSrc, setLightboxSrc] = useState('');
+  const [rewardOpen, setRewardOpen] = useState(false);
+  const articleBodyRef = useRef(null);
+  const shareRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -104,33 +102,6 @@ function ArticlePage() {
     };
   }, [articleId]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadComments() {
-      setCommentLoading(true);
-      setCommentError('');
-      try {
-        const data = await fetchComments(commentTarget, 1, 20);
-        if (active) {
-          setComments(data.comment_list || []);
-          setCommentTotal(Number(data.total || 0));
-        }
-      } catch (exp) {
-        if (active) {
-          setCommentError(exp.message || '评论加载失败');
-        }
-      } finally {
-        if (active) {
-          setCommentLoading(false);
-        }
-      }
-    }
-    loadComments();
-    return () => {
-      active = false;
-    };
-  }, [commentTarget]);
-
   const article = payload?.article;
   const renderedHtml = article ? renderContentHtml(article.content, article.editor) : '';
   const { html: contentHtml, tocItems } = useMemo(
@@ -138,43 +109,227 @@ function ArticlePage() {
     [renderedHtml]
   );
 
-  const onInputChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  const articleBodyElement = useMemo(
+    () => (
+      <div
+        className="article-body"
+        ref={articleBodyRef}
+        dangerouslySetInnerHTML={{ __html: contentHtml }}
+      />
+    ),
+    [contentHtml]
+  );
 
-  const onSubmitComment = async (event) => {
-    event.preventDefault();
-    if (!formData.nickname || !formData.email || !formData.content) {
-      setCommentError('昵称、邮箱、评论内容不能为空');
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setReadProgress(max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0);
+      setShowBackTop(window.scrollY > 480);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [contentHtml]);
+
+  useEffect(() => {
+    if (!tocItems.length) {
+      setActiveTocId('');
+      return undefined;
+    }
+    const headings = tocItems.map((item) => document.getElementById(item.id)).filter(Boolean);
+    if (!headings.length || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) {
+          setActiveTocId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-96px 0px -70% 0px', threshold: 0 }
+    );
+    headings.forEach((heading) => observer.observe(heading));
+    return () => observer.disconnect();
+  }, [tocItems]);
+
+  useEffect(() => {
+    const root = articleBodyRef.current;
+    if (!root) {
+      return undefined;
+    }
+    const controller = new AbortController();
+
+    root.querySelectorAll('pre').forEach((pre) => {
+      if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrap')) {
+        return;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrap';
+      pre.parentNode.insertBefore(wrapper, pre);
+
+      const head = document.createElement('div');
+      head.className = 'code-block-head';
+      const codeEl = pre.querySelector('code');
+      const match = codeEl ? (codeEl.className || '').match(/language-([\w+#.-]+)/i) : null;
+      const lang = document.createElement('span');
+      lang.className = 'code-lang';
+      lang.textContent = match ? match[1].toUpperCase() : 'CODE';
+      head.appendChild(lang);
+      wrapper.appendChild(head);
+      wrapper.appendChild(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy-btn';
+      button.textContent = '复制';
+      button.addEventListener(
+        'click',
+        async () => {
+          const code = (pre.innerText || '').replace(/\n$/, '');
+          let copied = false;
+          if (navigator.clipboard && window.isSecureContext) {
+            try {
+              await navigator.clipboard.writeText(code);
+              copied = true;
+            } catch (err) {
+              copied = false;
+            }
+          }
+          if (!copied) {
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+              document.execCommand('copy');
+              copied = true;
+            } catch (err) {
+              copied = false;
+            }
+            document.body.removeChild(textarea);
+          }
+          button.textContent = copied ? '已复制' : '复制失败';
+          window.setTimeout(() => {
+            button.textContent = '复制';
+          }, 1500);
+        },
+        { signal: controller.signal }
+      );
+      head.appendChild(button);
+    });
+
+    root.querySelectorAll('img').forEach((img) => {
+      img.classList.add('zoomable');
+      img.addEventListener(
+        'click',
+        () => setLightboxSrc(img.currentSrc || img.src),
+        { signal: controller.signal }
+      );
+    });
+
+    return () => controller.abort();
+  }, [contentHtml]);
+
+  useEffect(() => {
+    if (!lightboxSrc && !rewardOpen) {
+      return undefined;
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setLightboxSrc('');
+        setRewardOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [lightboxSrc, rewardOpen]);
+
+  const loadMoreComments = async () => {
+    if (commentLoadingMore || comments.length >= commentTotal) {
       return;
     }
-    setSubmitting(true);
+    setCommentLoadingMore(true);
     setCommentError('');
     try {
-      await createComment({
-        ...formData,
-        target: commentTarget,
+      const nextPage = commentPage + 1;
+      const data = await fetchComments(commentTarget, nextPage, COMMENT_PAGE_SIZE);
+      const nextComments = data.comment_list || [];
+      setComments((prev) => {
+        const seen = new Set(prev.map((item) => item.comment_id));
+        return [...prev, ...nextComments.filter((item) => !seen.has(item.comment_id))];
       });
-      const data = await fetchComments(commentTarget, 1, 20);
-      setComments(data.comment_list || []);
       setCommentTotal(Number(data.total || 0));
-      setFormData((prev) => ({
-        ...prev,
-        content: '',
-      }));
+      setCommentPage(nextPage);
     } catch (exp) {
-      setCommentError(exp.message || '评论提交失败');
+      setCommentError(exp.message || '评论加载失败');
     } finally {
-      setSubmitting(false);
+      setCommentLoadingMore(false);
     }
   };
+
+  useEffect(() => {
+    const container = shareRef.current;
+    if (!article || !container) {
+      return undefined;
+    }
+    let cancelled = false;
+    const renderShare = () => {
+      if (cancelled || !window.socialShare) {
+        return;
+      }
+      container.innerHTML = '';
+      const el = document.createElement('div');
+      el.className = 'social-share';
+      container.appendChild(el);
+      const description = (article.content || '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 100);
+      window.socialShare(el, {
+        title: article.title,
+        description,
+        url: window.location.href,
+        wechatQrcodeTitle: '微信扫一扫：分享',
+        wechatQrcodeHelper: '<p>微信里点“发现”，扫一下</p><p>二维码便可将本文分享至朋友圈。</p>',
+        disabled: ['google', 'facebook', 'twitter'],
+      });
+    };
+
+    if (window.socialShare) {
+      renderShare();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    let script = document.querySelector('script[data-share-plugin]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = '/plugins/share/js/social-share.min.js';
+      script.dataset.sharePlugin = '1';
+      document.body.appendChild(script);
+    }
+    script.addEventListener('load', renderShare);
+    return () => {
+      cancelled = true;
+      script.removeEventListener('load', renderShare);
+    };
+  }, [article?.blog_id]);
 
   return (
     <div className="page-shell page-shell--detail">
+      <div className="reading-progress" style={{ width: `${readProgress}%` }} aria-hidden="true" />
       <SiteHeader rightText="文章详情" />
 
       {loading && <p className="state-tip">正在加载文章...</p>}
@@ -188,15 +343,29 @@ function ArticlePage() {
                 发表时间：{article.publish_time} · 更新于 {article.last_update}
               </p>
               <h1>{article.title}</h1>
-              <p className="detail-author">
-                作者：{article.author.name} · 分类：{article.classification.name} · 阅读：{article.count}
-              </p>
+              <div className="detail-author">
+                <span>{article.author.name}</span> ·{' '}
+                <Link
+                  className="detail-taxonomy-link"
+                  to={`/?classification=${encodeURIComponent(article.classification.name)}`}
+                >
+                  {article.classification.name}
+                </Link>{' '}
+                · <span>{article.count} 阅读</span> ·{' '}
+                <span>约 {article.read_minutes || 1} 分钟</span>
+              </div>
               <div className="chip-row">
                 {article.tags.map((item) => (
-                  <span key={item.id}>{item.name}</span>
+                  <Link
+                    key={item.id}
+                    className="chip"
+                    to={`/?tag=${encodeURIComponent(item.name)}`}
+                  >
+                    {item.name}
+                  </Link>
                 ))}
               </div>
-              <div className="article-body" dangerouslySetInnerHTML={{ __html: contentHtml }} />
+              {articleBodyElement}
             </article>
 
             <section className="panel detail-tail">
@@ -220,61 +389,14 @@ function ArticlePage() {
               </div>
             </section>
 
-            <section className="panel comment-panel">
-              <h2>评论（{commentTotal}）</h2>
-              <form className="comment-form" onSubmit={onSubmitComment}>
-                <input
-                  name="nickname"
-                  value={formData.nickname}
-                  onChange={onInputChange}
-                  placeholder="昵称 *"
-                />
-                <input
-                  name="email"
-                  value={formData.email}
-                  onChange={onInputChange}
-                  placeholder="邮箱 *"
-                />
-                <input
-                  name="website"
-                  value={formData.website}
-                  onChange={onInputChange}
-                  placeholder="网站（可选）"
-                />
-                <textarea
-                  name="content"
-                  value={formData.content}
-                  onChange={onInputChange}
-                  placeholder="说点什么..."
-                />
-                <button type="submit" disabled={submitting}>
-                  {submitting ? '提交中...' : '提交评论'}
-                </button>
-              </form>
-
-              {commentLoading && <p className="state-tip">正在加载评论...</p>}
-              {commentError && <p className="state-tip state-tip--error">{commentError}</p>}
-
-              {!commentLoading && !commentError && (
-                <div className="comment-list">
-                  {comments.length === 0 && <p className="state-tip">还没有评论，欢迎抢沙发。</p>}
-                  {comments.map((item) => (
-                    <article key={item.comment_id} className="comment-item">
-                      <div className="comment-item-head">
-                        <strong>{item.nickname}</strong>
-                        <span>{item.created_time}</span>
-                      </div>
-                      {(item.country || item.province || item.city) && (
-                        <p className="comment-location">
-                          {item.country || ''} {item.province || ''} {item.city || ''}
-                        </p>
-                      )}
-                      <div className="comment-body" dangerouslySetInnerHTML={{ __html: item.comment }} />
-                    </article>
-                  ))}
-                </div>
-              )}
+            <section className="panel article-actions-panel">
+              <div className="article-share" ref={shareRef} aria-label="分享文章" />
+              <button type="button" className="reward-button" onClick={() => setRewardOpen(true)}>
+                打赏
+              </button>
             </section>
+
+            <CommentsSection target={commentTarget} />
           </section>
 
           <aside className="sidebar">
@@ -282,7 +404,10 @@ function ArticlePage() {
               {tocItems.length > 0 ? (
                 <ul className="toc-list">
                   {tocItems.map((item) => (
-                    <li key={item.id} className={`level-${Math.min(item.level, 4)}`}>
+                    <li
+                      key={item.id}
+                      className={`level-${Math.min(item.level, 4)} ${activeTocId === item.id ? 'is-active' : ''}`.trim()}
+                    >
                       <a href={`#${item.id}`}>{item.text}</a>
                     </li>
                   ))}
@@ -311,6 +436,66 @@ function ArticlePage() {
             </SidebarSection>
           </aside>
         </main>
+      )}
+
+      {rewardOpen && (
+        <div
+          className="reward-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="打赏"
+          onClick={() => setRewardOpen(false)}
+        >
+          <div className="reward-dialog" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="reward-close"
+              aria-label="关闭打赏弹窗"
+              onClick={() => setRewardOpen(false)}
+            >
+              ×
+            </button>
+            <h3>感谢您的支持</h3>
+            <div className="reward-qrs">
+              <figure>
+                <img
+                  src="https://img.yangsihan.com/2019_02_11_1709097461.png"
+                  alt="微信收款码"
+                  loading="lazy"
+                />
+                <figcaption>微信</figcaption>
+              </figure>
+              <figure>
+                <img
+                  src="https://img.yangsihan.com/2019_02_11_1710581136.png"
+                  alt="支付宝收款码"
+                  loading="lazy"
+                />
+                <figcaption>支付宝</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBackTop && (
+        <button
+          type="button"
+          className="back-to-top"
+          aria-label="返回顶部"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          ↑
+        </button>
+      )}
+
+      {lightboxSrc && (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="图片预览" onClick={() => setLightboxSrc('')}>
+          <button type="button" className="lightbox__close" aria-label="关闭预览" onClick={() => setLightboxSrc('')}>
+            ×
+          </button>
+          <img src={lightboxSrc} alt="" onClick={(event) => event.stopPropagation()} />
+        </div>
       )}
 
       <SiteFooter />

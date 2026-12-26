@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
+import ThemeToggle from './ThemeToggle';
 
 function SiteHeader({ articleCount, readCount, rightText = '' }) {
   const hasStats = Number.isFinite(articleCount) && Number.isFinite(readCount);
@@ -16,12 +17,8 @@ function SiteHeader({ articleCount, readCount, rightText = '' }) {
           <Link className="brand-title" to="/">
             杨学峰博客
           </Link>
-          <p className="brand-subtitle">TECH JOURNAL</p>
+          <p className="brand-subtitle">技术 · 生活 · 记录</p>
         </div>
-        <span className="runtime-pill">
-          <i />
-          SYSTEM ONLINE
-        </span>
       </div>
 
       <nav className="site-nav" aria-label="主导航">
@@ -29,6 +26,7 @@ function SiteHeader({ articleCount, readCount, rightText = '' }) {
           首页
         </NavLink>
         <NavLink to="/archive">归档</NavLink>
+        <NavLink to="/message">留言板</NavLink>
         <NavLink to="/links">友联</NavLink>
         <NavLink to="/about">关于</NavLink>
       </nav>
@@ -40,14 +38,15 @@ function SiteHeader({ articleCount, readCount, rightText = '' }) {
           <>
             <span className="site-stat-pill">
               <strong>{safeArticleCount}</strong>
-              <small>POSTS</small>
+              <small>篇文章</small>
             </span>
             <span className="site-stat-pill">
               <strong>{safeReadCount}</strong>
-              <small>READS</small>
+              <small>次阅读</small>
             </span>
           </>
         )}
+        <ThemeToggle />
       </div>
     </header>
   );

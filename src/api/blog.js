@@ -8,6 +8,10 @@ export function fetchArchiveTimeline() {
   return request('/api/mysite/v1/archive/');
 }
 
+export function fetchMessage() {
+  return request('/api/mysite/v1/message/');
+}
+
 export function fetchArticleDetail(articleId) {
   return request(`/api/mysite/v1/articles/${articleId}/`);
 }

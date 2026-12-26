@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchHomeFeed } from '../api/blog';
-import SidebarSection from '../components/SidebarSection';
+import CommentsSection from '../components/CommentsSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
+import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 
 function getRankClass(index) {
@@ -150,33 +151,11 @@ function LinksPage() {
               </div>
             )}
           </section>
+
+          <CommentsSection target="/links/" />
         </section>
 
-        <aside className="sidebar">
-          <SidebarSection title="热门文章">
-            <ul className="hot-list">
-              {(feed?.popular_articles || []).map((item, index) => (
-                <li key={item.blog_id}>
-                  <Link to={`/articles/${item.blog_id}`}>
-                    <span className={`rank-badge ${getRankClass(index)}`}>{index + 1}</span>
-                    <span className="hot-list__title">{item.title}</span>
-                    <span className="hot-list__count">({item.count})</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-
-          <SidebarSection title="归档">
-            <ul className="simple-list">
-              {(feed?.archive_list || []).slice(0, 10).map((item) => (
-                <li key={item.label}>
-                  <Link to={`/archive#${item.label}`}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-        </aside>
+        <SiteSidebar feed={feed} />
       </main>
 
       <SiteFooter />

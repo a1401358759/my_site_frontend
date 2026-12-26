@@ -16,6 +16,17 @@ describe('renderContentHtml', () => {
     expect(html).toBe('<p><strong>富文本</strong></p>');
   });
 
+  it('drops scripts and unsafe styles from rich text', () => {
+    const html = renderContentHtml(
+      '<p style="color:#ff0000;width:expression(alert(1))">正文</p><script>alert(1)</script>',
+      1,
+    );
+
+    expect(html).toContain('color:#ff0000');
+    expect(html).not.toContain('expression');
+    expect(html).not.toContain('<script>');
+  });
+
   it('adds syntax highlight classes for markdown code fence', () => {
     const html = renderContentHtml('```python\nprint("hello")\n```', 2);
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchHomeFeed } from '../api/blog';
-import SidebarSection from '../components/SidebarSection';
+import CommentsSection from '../components/CommentsSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
+import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 
 const SITE_START_TIME = new Date('2018-02-01T00:00:00+08:00').getTime();
@@ -135,31 +136,10 @@ function AboutPage() {
 
           {loading && <p className="state-tip">正在加载页面数据...</p>}
           {error && !loading && <p className="state-tip state-tip--error">{error}</p>}
+          <CommentsSection target="/about/" />
         </section>
 
-        <aside className="sidebar">
-          <SidebarSection title="热门文章">
-            <ul className="simple-list">
-              {(feed?.popular_articles || []).map((item) => (
-                <li key={item.blog_id}>
-                  <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-
-          <SidebarSection title="友情链接">
-            <ul className="simple-list">
-              {(feed?.link_list || []).slice(0, 8).map((item) => (
-                <li key={item.id}>
-                  <a href={item.link} target="_blank" rel="noreferrer">
-                    {item.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </SidebarSection>
-        </aside>
+        <SiteSidebar feed={feed} />
       </main>
 
       <SiteFooter />
