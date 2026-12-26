@@ -5,8 +5,10 @@ import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
+import { useSeo } from '../utils/seo';
 
 function ArchivePage() {
+  useSeo({ title: '文章归档', description: '按年份浏览杨学峰博客的全部文章归档。', path: '/archive' });
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [archiveData, setArchiveData] = useState([]);

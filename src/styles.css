@@ -474,6 +474,7 @@ textarea:focus-visible {
 
 .post-list {
   display: grid;
+  margin-top: -12px;
 }
 
 .post-row {
@@ -481,10 +482,8 @@ textarea:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
-.post-row__top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.post-row:first-child {
+  padding-top: 6px;
 }
 
 .chip {
@@ -506,7 +505,7 @@ textarea:focus-visible {
 }
 
 .post-row h2 {
-  margin: 8px 0;
+  margin: 0 0 8px;
   font-family: var(--title-font);
   font-size: 20px;
   line-height: 1.45;
@@ -539,10 +538,15 @@ textarea:focus-visible {
 .post-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+  gap: 10px 12px;
   margin-top: 10px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.post-meta .chip {
+  font-size: 11px;
 }
 
 .pagination {
@@ -757,6 +761,14 @@ textarea:focus-visible {
 
 .simple-list a:hover {
   color: var(--link);
+}
+
+.simple-list__meta {
+  display: block;
+  margin: -1px 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .chip-row {
@@ -1078,6 +1090,7 @@ html[data-theme='dark'] .article-body img {
 }
 
 .comment-form {
+  position: relative;
   display: grid;
   gap: 10px;
 }
@@ -1138,6 +1151,25 @@ html[data-theme='dark'] .article-body img {
 .comment-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.comment-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.comment-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--chip-bg);
+  color: var(--link);
+  font-size: 13px;
 }
 
 .emoji-toggle {

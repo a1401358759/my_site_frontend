@@ -6,8 +6,10 @@ import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { renderContentHtml } from '../utils/markdown';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
+import { useSeo } from '../utils/seo';
 
 function MessagePage() {
+  useSeo({ title: '留言板', description: '给杨学峰博客留言，交流想法与建议。', path: '/message' });
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [ownerMessage, setOwnerMessage] = useState(null);

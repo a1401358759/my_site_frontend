@@ -1,8 +1,16 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
+import { useSeo } from '../utils/seo';
 
 function NotFoundPage() {
+  const location = useLocation();
+  useSeo({
+    title: '页面不存在',
+    description: '你访问的页面不存在或已经被移动。',
+    path: location.pathname,
+    noindex: true,
+  });
   return (
     <div className="page-shell">
       <SiteHeader rightText="页面未找到" />

@@ -210,6 +210,8 @@ function CommentsSection({ target }) {
   const [comments, setComments] = useState([]);
   const [commentLoading, setCommentLoading] = useState(true);
   const [commentError, setCommentError] = useState('');
+  const [commentSubmitError, setCommentSubmitError] = useState('');
+  const [commentNotice, setCommentNotice] = useState('');
   const [commentTotal, setCommentTotal] = useState(0);
   const [commentPage, setCommentPage] = useState(1);
   const [commentLoadingMore, setCommentLoadingMore] = useState(false);
@@ -225,6 +227,8 @@ function CommentsSection({ target }) {
     website: '',
     content: '',
   });
+  const [honeypot, setHoneypot] = useState('');
+  const [formOpenedAt, setFormOpenedAt] = useState(() => Date.now());
 
   const emojiGroups = useMemo(
     () =>
@@ -328,13 +332,20 @@ function CommentsSection({ target }) {
       return;
     }
     setSubmitting(true);
-    setCommentError('');
+    setCommentSubmitError('');
+    setCommentNotice('');
     try {
-      await createComment({
+      const result = await createComment({
         ...formData,
         target,
+        contact_confirm: honeypot,
+        form_opened_at: formOpenedAt,
         parent_comment_id: parentComment ? parentComment.id : undefined,
       });
+      const notice = result?.msg_cn;
+      setCommentNotice(notice && notice !== '成功.' ? notice : '评论已提交');
+      setFormOpenedAt(Date.now());
+      setHoneypot('');
       const data = await fetchComments(target, 1, COMMENT_PAGE_SIZE);
       setComments(data.comment_list || []);
       setCommentTotal(Number(data.total || 0));
@@ -345,7 +356,7 @@ function CommentsSection({ target }) {
         content: '',
       }));
     } catch (exp) {
-      setCommentError(exp.message || '评论提交失败');
+      setCommentSubmitError(exp.message || '评论提交失败');
     } finally {
       setSubmitting(false);
     }
@@ -418,6 +429,17 @@ function CommentsSection({ target }) {
           </div>
         )}
 
+        <input
+          className="comment-hp"
+          type="text"
+          name="contact_confirm"
+          value={honeypot}
+          onChange={(event) => setHoneypot(event.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
+
         <div className="comment-form__toolbar">
           <div className="comment-form__tools">
             <button
@@ -469,6 +491,8 @@ function CommentsSection({ target }) {
         )}
       </form>
 
+      {commentNotice && <p className="comment-notice">{commentNotice}</p>}
+      {commentSubmitError && <p className="state-tip state-tip--error">{commentSubmitError}</p>}
       {commentLoading && <p className="state-tip">正在加载评论...</p>}
       {commentError && <p className="state-tip state-tip--error">{commentError}</p>}
 

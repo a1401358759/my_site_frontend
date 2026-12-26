@@ -6,6 +6,7 @@ import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
 import { renderSummaryHtml } from '../utils/markdown';
+import { DEFAULT_DESCRIPTION, SITE_NAME, useSeo } from '../utils/seo';
 
 const INITIAL_QUERY = {
   page_num: 1,
@@ -86,6 +87,7 @@ function getTerminalLines(article) {
 }
 
 function HomePage() {
+  useSeo({ title: SITE_NAME, description: DEFAULT_DESCRIPTION, path: '/' });
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => queryFromSearchParams(searchParams));
   const [feed, setFeed] = useState(null);
@@ -227,15 +229,6 @@ function HomePage() {
               <div className="post-list">
                 {(feed?.articles || []).map((item) => (
                   <article key={item.blog_id} className="post-row">
-                    <div className="post-row__top">
-                      <button
-                        type="button"
-                        className="chip"
-                        onClick={() => onQuickFilter('classification', item.classification)}
-                      >
-                        {item.classification}
-                      </button>
-                    </div>
                     <h2>
                       <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
                     </h2>
@@ -246,6 +239,13 @@ function HomePage() {
                       }}
                     />
                     <div className="post-meta">
+                      <button
+                        type="button"
+                        className="chip chip--meta"
+                        onClick={() => onQuickFilter('classification', item.classification)}
+                      >
+                        {item.classification}
+                      </button>
                       <span>{item.publish_time}</span>
                       <span>{item.count} 阅读</span>
                       <span>约 {item.read_minutes || 1} 分钟</span>

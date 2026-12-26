@@ -6,6 +6,7 @@ import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
+import { useSeo } from '../utils/seo';
 
 const SITE_START_TIME = new Date('2018-02-01T00:00:00+08:00').getTime();
 
@@ -20,6 +21,7 @@ function formatRuntime(nowMs) {
 }
 
 function AboutPage() {
+  useSeo({ title: '关于我', description: '关于杨学峰：技术方向、联系方式与博客说明。', path: '/about' });
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [loading, setLoading] = useState(true);

@@ -6,6 +6,7 @@ import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
 import { getCachedSiteStats, updateCachedSiteStats } from '../utils/siteStats';
+import { useSeo } from '../utils/seo';
 
 function getDomain(urlText) {
   try {
@@ -17,6 +18,7 @@ function getDomain(urlText) {
 }
 
 function LinksPage() {
+  useSeo({ title: '友情链接', description: '杨学峰博客的友情链接与常用站点。', path: '/links' });
   const [feed, setFeed] = useState(null);
   const [headerStats, setHeaderStats] = useState(() => getCachedSiteStats());
   const [loading, setLoading] = useState(true);

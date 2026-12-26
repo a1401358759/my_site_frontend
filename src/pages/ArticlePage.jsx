@@ -6,6 +6,7 @@ import SidebarSection from '../components/SidebarSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import { renderContentHtml } from '../utils/markdown';
+import { DEFAULT_DESCRIPTION, firstImageFromHtml, textFromHtml, truncateDescription, useSeo } from '../utils/seo';
 
 
 function slugifyHeading(text, index) {
@@ -108,6 +109,16 @@ function ArticlePage() {
     () => buildContentWithToc(renderedHtml),
     [renderedHtml]
   );
+
+  useSeo({
+    title: article?.title || '文章详情',
+    description: article
+      ? truncateDescription(textFromHtml(contentHtml)) || DEFAULT_DESCRIPTION
+      : DEFAULT_DESCRIPTION,
+    path: `/articles/${articleId}`,
+    type: article ? 'article' : 'website',
+    image: firstImageFromHtml(contentHtml) || undefined,
+  });
 
   const articleBodyElement = useMemo(
     () => (
@@ -402,14 +413,21 @@ function ArticlePage() {
               </p>
             </SidebarSection>
 
-            <SidebarSection title="同分类文章">
-              <ul className="simple-list">
-                {(payload.related_articles || []).map((item) => (
-                  <li key={item.blog_id}>
-                    <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
-                  </li>
-                ))}
-              </ul>
+            <SidebarSection title="相关文章">
+              {(payload.related_articles || []).length > 0 ? (
+                <ul className="simple-list">
+                  {(payload.related_articles || []).map((item) => (
+                    <li key={item.blog_id}>
+                      <Link to={`/articles/${item.blog_id}`}>{item.title}</Link>
+                      <span className="simple-list__meta">
+                        {item.classification} · {item.publish_time}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>暂无相关文章。</p>
+              )}
             </SidebarSection>
           </aside>
         </main>
