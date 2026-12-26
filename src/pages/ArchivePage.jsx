@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchArchiveTimeline, fetchHomeFeed } from '../api/blog';
+import { fetchArchiveTimeline, fetchMeta } from '../api/blog';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
 import SiteSidebar from '../components/SiteSidebar';
@@ -22,7 +22,7 @@ function ArchivePage() {
       setError('');
       try {
         const [feedPayload, archivePayload] = await Promise.all([
-          fetchHomeFeed({ page_num: 1, page_size: 1 }),
+          fetchMeta(),
           fetchArchiveTimeline(),
         ]);
         if (active) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchHomeFeed, fetchMessage } from '../api/blog';
+import { fetchMeta, fetchMessage } from '../api/blog';
 import CommentsSection from '../components/CommentsSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
@@ -23,7 +23,7 @@ function MessagePage() {
       setError('');
       try {
         const [feedPayload, messagePayload] = await Promise.all([
-          fetchHomeFeed({ page_num: 1, page_size: 1 }),
+          fetchMeta(),
           fetchMessage(),
         ]);
         if (active) {

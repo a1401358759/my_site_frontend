@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchHomeFeed } from '../api/blog';
+import { fetchMeta } from '../api/blog';
 import CommentsSection from '../components/CommentsSection';
 import SiteFooter from '../components/SiteFooter';
 import SiteHeader from '../components/SiteHeader';
@@ -31,7 +31,7 @@ function LinksPage() {
       setLoading(true);
       setError('');
       try {
-        const payload = await fetchHomeFeed({ page_num: 1, page_size: 1 });
+        const payload = await fetchMeta();
         if (active) {
           setFeed(payload);
           const nextStats = updateCachedSiteStats(payload?.site_stats);

@@ -4,6 +4,10 @@ export function fetchHomeFeed(params = {}) {
   return request('/api/mysite/v1/home/', { params });
 }
 
+export function fetchMeta() {
+  return request('/api/mysite/v1/meta/');
+}
+
 export function fetchArchiveTimeline() {
   return request('/api/mysite/v1/archive/');
 }
