@@ -1284,12 +1284,44 @@ html[data-theme='dark'] .article-body img {
   margin-top: 16px;
 }
 
+.comment-thread {
+  border-top: 1px solid var(--line);
+}
+
+.comment-thread:first-child {
+  border-top: none;
+}
+
 .comment-item {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
   padding: 14px 0;
-  border-top: 1px solid var(--line);
+}
+
+.comment-children {
+  margin-left: 20px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+
+.comment-children .comment-thread {
+  border-top: 1px dashed var(--line);
+}
+
+.comment-children .comment-item {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.comment-children .comment-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.comment-thread.is-replying > .comment-item {
+  background: var(--quote-bg);
 }
 
 .comment-item-main {
@@ -1307,9 +1339,34 @@ html[data-theme='dark'] .article-body img {
 
 .comment-item-head {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
   color: var(--muted);
+  font-size: 12px;
+}
+
+.comment-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.comment-blogger {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--link);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.comment-reply-to {
+  margin: 4px 0 0;
+  color: var(--link);
   font-size: 12px;
 }
 
@@ -1357,9 +1414,23 @@ html[data-theme='dark'] .article-body img {
 }
 
 .comment-location {
-  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip-bg);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.comment-location svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
 }
 
 .comment-body {
@@ -2249,6 +2320,21 @@ html[data-theme='dark'] .article-body pre .hljs-variable {
   .comment-avatar {
     width: 34px;
     height: 34px;
+  }
+
+  .comment-children {
+    margin-left: 6px;
+    padding-left: 10px;
+  }
+
+  .comment-children .comment-avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .comment-children .comment-item {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px;
   }
 
   .article-actions-panel {

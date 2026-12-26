@@ -35,6 +35,177 @@ function getEmojiItems(group) {
   return items;
 }
 
+const MAX_COMMENT_DEPTH = 2;
+
+function limitCommentTree(nodes, depth = 0) {
+  const result = [];
+  nodes.forEach((node) => {
+    const copy = { ...node, children: [] };
+    result.push(copy);
+    if (depth < MAX_COMMENT_DEPTH) {
+      copy.children = limitCommentTree(node.children, depth + 1);
+    } else {
+      // 超过最大嵌套深度后，把更深回复平铺为同级，避免无限缩进
+      result.push(...limitCommentTree(node.children, depth));
+    }
+  });
+  return result;
+}
+
+function buildCommentTree(comments) {
+  const nodes = new Map();
+  comments.forEach((item) => {
+    nodes.set(item.comment_id, { ...item, children: [] });
+  });
+  const anchorToId = new Map();
+  comments.forEach((item) => {
+    if (item.anchor) {
+      anchorToId.set(item.anchor, item.comment_id);
+    }
+  });
+
+  const parentOf = new Map();
+  comments.forEach((item) => {
+    let parentId = item.parent_id;
+    if (!parentId && item.parent_anchor) {
+      parentId = anchorToId.get(item.parent_anchor);
+    }
+    if (parentId && parentId !== item.comment_id && nodes.has(parentId)) {
+      parentOf.set(item.comment_id, parentId);
+    }
+  });
+
+  // 防御异常数据造成的循环引用：发现环时断开当前节点，让它回到顶层
+  for (const id of nodes.keys()) {
+    const path = new Set();
+    let current = id;
+    while (current && parentOf.has(current)) {
+      if (path.has(current)) {
+        parentOf.delete(current);
+        break;
+      }
+      path.add(current);
+      current = parentOf.get(current);
+    }
+  }
+
+  const roots = [];
+  comments.forEach((item) => {
+    const node = nodes.get(item.comment_id);
+    const parentId = parentOf.get(item.comment_id);
+    const parent = parentId ? nodes.get(parentId) : null;
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  });
+
+  roots.sort((a, b) => b.comment_id - a.comment_id);
+  const sortChildren = (list) => {
+    list.sort((a, b) => a.comment_id - b.comment_id);
+    list.forEach((child) => sortChildren(child.children));
+  };
+  roots.forEach((root) => sortChildren(root.children));
+  return limitCommentTree(roots);
+}
+
+function formatCommentLocation(comment) {
+  const parts = [comment.country, comment.province, comment.city]
+    .map((part) => (part || '').trim())
+    .filter(Boolean);
+  const deduped = parts.filter((part, index) => part !== parts[index - 1]);
+  return deduped.join(' · ');
+}
+
+function LocationBadge({ comment }) {
+  const location = formatCommentLocation(comment);
+  if (!location) {
+    return null;
+  }
+  return (
+    <span className="comment-location" title="IP 归属地">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path
+          d="M8 14.2s4.2-3.7 4.2-7.1a4.2 4.2 0 1 0-8.4 0c0 3.4 4.2 7.1 4.2 7.1Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+        <circle cx="8" cy="7" r="1.4" fill="currentColor" />
+      </svg>
+      {location}
+    </span>
+  );
+}
+
+function CommentNode({ comment, depth, onReply, activeReplyId }) {
+  const nested = depth > 0;
+  const avatarSeed = comment.avatar_hash || comment.nickname;
+  return (
+    <div
+      className={`comment-thread ${nested ? 'comment-thread--nested' : ''} ${
+        activeReplyId === comment.comment_id ? 'is-replying' : ''
+      }`.trim()}
+      data-comment-id={comment.comment_id}
+    >
+      <article className="comment-item">
+        <img
+          className="comment-avatar"
+          src={avatarDataUrl(avatarSeed)}
+          alt={comment.nickname}
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="comment-item-main">
+          <div className="comment-item-head">
+            <strong>{comment.nickname}</strong>
+            {comment.blogger && <span className="comment-blogger">博主</span>}
+            <LocationBadge comment={comment} />
+            <span className="comment-meta">
+              {comment.created_time}
+              <button type="button" className="comment-reply-btn" onClick={() => onReply(comment)}>
+                回复
+              </button>
+            </span>
+          </div>
+          {nested && comment.reply_to_user && (
+            <p className="comment-reply-to">回复 @{comment.reply_to_user}</p>
+          )}
+          {comment.reply_to && comment.parent_comment && !nested && (
+            <blockquote className="comment-quote">
+              <span>回复 @{comment.reply_to_user}</span>
+              <div
+                dangerouslySetInnerHTML={{
+                  __html: renderEmojiHtml(sanitizeHtml(comment.parent_comment)),
+                }}
+              />
+            </blockquote>
+          )}
+          <div
+            className="comment-body"
+            dangerouslySetInnerHTML={{ __html: renderEmojiHtml(sanitizeHtml(comment.comment)) }}
+          />
+        </div>
+      </article>
+      {comment.children.length > 0 && (
+        <div className="comment-children">
+          {comment.children.map((child) => (
+            <CommentNode
+              key={child.comment_id}
+              comment={child}
+              depth={depth + 1}
+              onReply={onReply}
+              activeReplyId={activeReplyId}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CommentsSection({ target }) {
   const [comments, setComments] = useState([]);
   const [commentLoading, setCommentLoading] = useState(true);
@@ -204,6 +375,7 @@ function CommentsSection({ target }) {
   };
 
   const activeGroup = emojiGroups[emojiTab] || emojiGroups[0];
+  const commentTree = useMemo(() => buildCommentTree(comments), [comments]);
 
   return (
     <section className="panel comment-panel">
@@ -304,50 +476,14 @@ function CommentsSection({ target }) {
         <>
           <div className="comment-list">
             {comments.length === 0 && <p className="state-tip">还没有评论，欢迎抢沙发。</p>}
-            {comments.map((item) => (
-              <article key={item.comment_id} className="comment-item">
-                <img
-                  className="comment-avatar"
-                  src={avatarDataUrl(item.avatar_hash || item.nickname)}
-                  alt={item.nickname}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div className="comment-item-main">
-                  <div className="comment-item-head">
-                    <strong>{item.nickname}</strong>
-                    <span>
-                      {item.created_time}
-                      <button
-                        type="button"
-                        className="comment-reply-btn"
-                        onClick={() => startReply(item)}
-                      >
-                        回复
-                      </button>
-                    </span>
-                  </div>
-                  {(item.country || item.province || item.city) && (
-                    <p className="comment-location">
-                      {item.country || ''} {item.province || ''} {item.city || ''}
-                    </p>
-                  )}
-                  {item.reply_to && item.parent_comment && (
-                    <blockquote className="comment-quote">
-                      <span>回复 @{item.reply_to_user}</span>
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: renderEmojiHtml(sanitizeHtml(item.parent_comment)),
-                        }}
-                      />
-                    </blockquote>
-                  )}
-                  <div
-                    className="comment-body"
-                    dangerouslySetInnerHTML={{ __html: renderEmojiHtml(sanitizeHtml(item.comment)) }}
-                  />
-                </div>
-              </article>
+            {commentTree.map((item) => (
+              <CommentNode
+                key={item.comment_id}
+                comment={item}
+                depth={0}
+                onReply={startReply}
+                activeReplyId={parentComment?.id}
+              />
             ))}
           </div>
           {comments.length < commentTotal && (
