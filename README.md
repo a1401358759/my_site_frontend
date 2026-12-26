@@ -35,8 +35,8 @@ cp .env.docker.example .env.docker
 至少需要确认：
 
 - `FRONTEND_PORT`：前端容器映射端口（默认 `8080`）
-- `VITE_API_BASE_URL`：后端 API 地址（会在构建时注入）
-- `VITE_SITE_URL`：新版前端站点地址，用于 canonical / OG 元信息（默认 `https://blog.yangsihan.com`）
+- `VITE_API_BASE_URL`：后端 API 地址（容器启动时写入 `/config.js`，修改后重启容器即可，无需重新构建）
+- `VITE_SITE_URL`：新版前端站点地址，用于 canonical / OG 元信息（容器启动时写入 `/config.js` 并更新 `index.html` 默认 meta）
 - `BACKEND_ORIGIN`：前端 Nginx 代理 `/sitemap.xml` 和 `/robots.txt` 的后端地址（默认 `https://www.yangsihan.com`）
 
 ### 2. 启动容器

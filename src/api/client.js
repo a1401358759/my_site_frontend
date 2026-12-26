@@ -1,4 +1,6 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+import { getApiBaseUrl } from '../utils/runtimeConfig';
+
+const API_BASE_URL = getApiBaseUrl();
 
 function buildUrl(path, params = {}) {
   const query = new URLSearchParams();

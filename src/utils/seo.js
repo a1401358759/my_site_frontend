@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import { getSiteUrl } from './runtimeConfig';
 
 export const SITE_NAME = '杨学峰博客';
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://blog.yangsihan.com').replace(/\/+$/, '');
+export const SITE_URL = getSiteUrl();
 export const DEFAULT_DESCRIPTION = '杨学峰的个人技术博客，记录 Python、Django、Linux、数据库、服务器与日常学习心得。';
 export const DEFAULT_IMAGE = `${SITE_URL}/logo.png`;
 
