@@ -27,7 +27,7 @@ function SiteHeader({ articleCount, readCount, rightText = '' }) {
         </NavLink>
         <NavLink to="/archive">归档</NavLink>
         <NavLink to="/message">留言板</NavLink>
-        <NavLink to="/links">友联</NavLink>
+        <NavLink to="/links">友链</NavLink>
         <NavLink to="/about">关于</NavLink>
       </nav>
 
