@@ -6,6 +6,7 @@ import emojiLists from '../utils/emojiList';
 import { avatarDataUrl } from '../utils/avatar';
 
 const COMMENT_PAGE_SIZE = 10;
+const MAX_COMMENT_LENGTH = 150;
 
 function getEmojiItems(group) {
   const file = group.file || '.jpg';
@@ -327,8 +328,15 @@ function CommentsSection({ target }) {
 
   const onSubmitComment = async (event) => {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
     if (!formData.nickname || !formData.email || !formData.content) {
-      setCommentError('昵称、邮箱、评论内容不能为空');
+      setCommentSubmitError('昵称、邮箱、评论内容不能为空');
+      return;
+    }
+    if (formData.content.length > MAX_COMMENT_LENGTH) {
+      setCommentSubmitError(`评论内容不能超过 ${MAX_COMMENT_LENGTH} 字`);
       return;
     }
     setSubmitting(true);
@@ -417,7 +425,18 @@ function CommentsSection({ target }) {
           name="content"
           value={formData.content}
           onChange={onInputChange}
-          placeholder="评论支持 markdown 语法..."
+          onKeyDown={(event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+              if (event.nativeEvent?.isComposing) {
+                return;
+              }
+              event.preventDefault();
+              onSubmitComment(event);
+            }
+          }}
+          maxLength={MAX_COMMENT_LENGTH}
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          placeholder="评论支持 markdown 语法...（Ctrl/⌘ + Enter 提交）"
         />
 
         {parentComment && (
@@ -455,8 +474,21 @@ function CommentsSection({ target }) {
                 <path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
               </svg>
             </button>
+            <span
+              className={`comment-counter ${
+                formData.content.length >= MAX_COMMENT_LENGTH ? 'is-limit' : ''
+              }`.trim()}
+              aria-live="polite"
+            >
+              {formData.content.length}/{MAX_COMMENT_LENGTH}
+            </span>
           </div>
-          <button type="submit" className="comment-submit" disabled={submitting}>
+          <button
+            type="submit"
+            className="comment-submit"
+            disabled={submitting}
+            title="提交评论（Ctrl/⌘ + Enter）"
+          >
             {submitting ? '提交中...' : '提交评论'}
           </button>
         </div>

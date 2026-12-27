@@ -1159,6 +1159,18 @@ html[data-theme='dark'] .article-body img {
   gap: 8px;
 }
 
+.comment-counter {
+  color: var(--muted);
+  font-family: var(--mono-font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.comment-counter.is-limit {
+  color: var(--link);
+  font-weight: 600;
+}
+
 .comment-submit {
   min-width: 88px;
   min-height: 34px;
